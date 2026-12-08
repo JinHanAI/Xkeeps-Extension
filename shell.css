@@ -98,7 +98,8 @@ body { padding:0; background:#000; font:14px/1.5 -apple-system,BlinkMacSystemFon
 .xk-selection-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:9px 0; }
 .xk-shell .search-hit { display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:4px 12px; padding:12px 0; border:0; border-top:1px solid var(--border); border-radius:0; }
 .search-hit > input[type=checkbox] { grid-row:1/5; align-self:start; margin-top:4px; }
-.search-hit-header,.search-hit-body,.xk-media-previews { grid-column:2; }
+.search-hit-header,.search-hit-content,.xk-media-previews { grid-column:2; }
+.xk-shell button.xk-post-toggle { min-height:28px; margin-bottom:4px; padding:3px 9px; font-size:12px; }
 .xk-hit-actions { grid-column:3; grid-row:1/5; display:flex; flex-direction:column; align-items:flex-end; gap:7px; }
 .xk-hit-actions a { color:#8ecdf6; white-space:nowrap; }
 .xk-media-previews { display:flex; gap:6px; flex-wrap:wrap; align-items:flex-start; }

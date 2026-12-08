@@ -41,6 +41,25 @@ test('requests use fresh CSRF, operation flags and unmodified captured transacti
   assert.ok(request.signal);
 });
 
+test('bookmark and like timelines request long post text even with stale captured flags', async t => {
+  session(t);
+  const requests = [];
+  globalThis.fetch = async url => {
+    requests.push(JSON.parse(new URL(url).searchParams.get('features')));
+    return Response.json({ data: {} });
+  };
+  for (const operation of ['Bookmarks', 'BookmarkFolderTimeline', 'Likes']) {
+    await graphqlRequest('query', operation, {}, {});
+    assert.equal(requests.at(-1).longform_notetweets_consumption_enabled, true, operation);
+
+    await graphqlRequest('query', operation, {}, {
+      [`features_${operation}`]: '{"longform_notetweets_consumption_enabled":false,"custom":false}',
+    });
+    assert.equal(requests.at(-1).longform_notetweets_consumption_enabled, true, operation);
+    assert.equal(requests.at(-1).custom, false, operation);
+  }
+});
+
 test('network and JSON failures return retryable errors; expired cookies send nothing', async t => {
   session(t);
   globalThis.fetch = async () => { throw new TypeError('offline'); };

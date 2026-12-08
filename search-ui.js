@@ -81,6 +81,9 @@ async function downloadOneMedia(item, medium, button) {
   } finally { button.disabled = false; button.textContent = originalLabel; }
 }
 const chosen = new Set();
+const expandedPosts = new Set();
+const postPreviewLength = 280;
+const postTextSegments = new Intl.Segmenter();
 let lastFiltered = [];
 const toolbar = document.createElement('div');
 toolbar.className = 'xk-selection-toolbar';
@@ -234,6 +237,7 @@ async function reload() {
   const request = ++generation;
   const source = $('content-source').value;
   loaded = { items: [], folders: [], index: null, source, userId: '' };
+  expandedPosts.clear();
   clear();
   $('search-status').textContent = '正在读取存档…';
   $('search-folder-field').hidden = source !== 'bookmarks';
@@ -264,6 +268,43 @@ async function reload() {
   } catch (error) {
     if (request === generation) { $('search-status').textContent = error.message; renderArchiveSummary(); }
   }
+}
+
+function renderPostBody(item, position) {
+  const content = document.createElement('div');
+  content.className = 'search-hit-content';
+  const body = document.createElement('p');
+  body.className = 'search-hit-body';
+  const text = item.full_text || '';
+  body.textContent = text || XKeepsI18n.translate('内容缺失');
+  content.append(body);
+
+  if (text.length <= postPreviewLength) return content;
+  const segments = postTextSegments.segment(text)[Symbol.iterator]();
+  for (let count = 0; count < postPreviewLength; count++) segments.next();
+  const { value: overflow } = segments.next();
+  if (!overflow) return content;
+
+  body.id = `search-hit-body-${position}`;
+  const preview = `${text.slice(0, overflow.index).trimEnd()}…`;
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'secondary xk-post-toggle';
+  toggle.setAttribute('aria-controls', body.id);
+  function setExpanded(expanded) {
+    body.textContent = expanded ? text : preview;
+    toggle.textContent = expanded ? copy('收起', 'Show less') : copy('展开', 'Show more');
+    toggle.setAttribute('aria-expanded', String(expanded));
+  }
+  setExpanded(expandedPosts.has(position));
+  toggle.addEventListener('click', () => {
+    const expanded = !expandedPosts.has(position);
+    if (expanded) expandedPosts.add(position);
+    else expandedPosts.delete(position);
+    setExpanded(expanded);
+  });
+  content.append(toggle);
+  return content;
 }
 
 function render() {
@@ -308,9 +349,7 @@ function render() {
     date.textContent = copy('发布时间：', 'Published: ') + formatPostTimestamp(item.created_at, english() ? 'en' : 'zh-CN');
     if (item.created_at && Number.isFinite(Date.parse(item.created_at))) date.dateTime = item.created_at;
     header.append(author, date);
-    const body = document.createElement('p');
-    body.className = 'search-hit-body';
-    body.textContent = item.full_text || XKeepsI18n.translate('内容缺失');
+    const body = renderPostBody(item, position);
     const link = document.createElement('a');
     link.href = `https://x.com/i/status/${item.tweet_id}`;
     link.target = '_blank';
